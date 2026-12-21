@@ -80,6 +80,7 @@ describe('이진 와이어 포맷', () => {
       ids,
       {
         seq: header.seq,
+        full: header.full,
         t: header.t,
         count: header.count,
         unknown: 0,
@@ -142,6 +143,34 @@ describe('이진 와이어 포맷', () => {
     expect(header.seq).toBe(0)
     expect(header.count).toBe(0)
     expect(header.byteLength).toBe(HEADER_BYTES)
+  })
+
+  it('키프레임 표시가 왕복되고, seq 0 키프레임도 keep-alive 와 구분된다', () => {
+    // 갓 뜬 서버는 tick 전에 seq 0 키프레임을 보낼 수 있다. keep-alive 와 헷갈리면 버려진다.
+    const full = readHeader(
+      encodeFrame({ t: 1, seq: 0, full: true, updates: [['RB-00001', 126.9, 37.2, 1, 50]] }, idToIndex),
+    )
+    expect(full).toMatchObject({ seq: 0, count: 1, full: true })
+
+    // 미지의 id 를 걸러 다시 담는 경로에서도 표시가 살아남아야 한다.
+    const filtered = readHeader(
+      encodeFrame(
+        {
+          t: 1,
+          seq: 5,
+          full: true,
+          updates: [
+            ['RB-99999', 0, 0, 0, 0],
+            ['RB-00001', 126.9, 37.2, 1, 50],
+          ],
+        },
+        idToIndex,
+      ),
+    )
+    expect(filtered).toMatchObject({ seq: 5, count: 1, full: true })
+
+    expect(readHeader(encodeFrame({ t: 1, seq: 7, updates: [] }, idToIndex)).full).toBe(false)
+    expect(readHeader(encodeKeepAlive()).full).toBe(false)
   })
 
   it('인덱스 표에 없는 id 는 담기지 않는다', () => {

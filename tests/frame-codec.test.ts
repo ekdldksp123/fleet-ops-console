@@ -165,6 +165,20 @@ describe('이진 프레임 코덱', () => {
     expect(packed.count).toBe(0)
     expect(applyPackedFrame(fleet(ids), indexToId, packed, 0).changed).toEqual([])
   })
+
+  it('키프레임 표시가 포장을 거쳐 전달되고, seq 가 되돌아가도 적용된다', () => {
+    // 메인 경로(applyDelta)와 같은 계약이다. 어긋나면 서버 재시작 뒤 워커 모드에서만
+    // 화면이 얼어붙는다.
+    const { idToIndex, indexToId } = indexes(ids)
+    const robots = fleet(ids)
+    const frame: DeltaLike = { t: 1, seq: 3, full: true, updates: [['RB-00000', 1, 2, 3, 50]] }
+    const packed = packFrame(frame, idToIndex, 1)
+
+    expect(packed.full).toBe(true)
+    const result = applyPackedFrame(robots, indexToId, packed, 5_000)
+    expect(result.dropped).toBe(false)
+    expect(robots.get('RB-00000')!.statusCode).toBe(3)
+  })
 })
 
 /**

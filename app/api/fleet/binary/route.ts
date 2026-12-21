@@ -80,16 +80,31 @@ export async function GET(request: Request) {
         }
       }
 
+      // 연결 직후 키프레임. 클라이언트가 가진 상태(첫 연결이면 SSR 스냅샷, 재연결이면
+      // 끊기기 전 상태)가 그 사이 바뀐 로봇을 놓쳤을 수 있으므로 전체를 한 번 맞춘다.
+      write(encodeFrame(simulator.keyframe(), idIndex))
+
+      /** 백프레셔로 델타를 버렸는지. 버렸으면 다음 차례에 키프레임으로 메운다. */
+      let needsKeyframe = false
+
       const onFrame = (frame: DeltaFrame) => {
         // 백프레셔 방어. 이진 프레임은 60,000대 기준 1.5MB 라, 클라이언트가 느릴 때
         // 그냥 밀어 넣으면 큐가 무한히 자라 서버 메모리를 먹는다. 큐가 찼으면 이
-        // 프레임을 버린다 — 델타는 다음 프레임이 어차피 최신 상태를 담고 있으므로,
-        // 밀린 과거를 굳이 배달할 이유가 없다.
+        // 프레임을 버린다.
+        //
+        // 단 델타는 **바뀐 로봇만** 담는다. 버린 프레임에만 있던 변경(예: 정지)은
+        // 다음 델타에 다시 오지 않으므로, 그냥 버리면 그 로봇은 화면에 옛 상태로
+        // 남는다. 그래서 버린 뒤 첫 기회에 델타 대신 키프레임을 보낸다. 키프레임의
+        // seq 는 방금 낸 프레임과 같아서(simulator.keyframe 주석) 이 델타를 대신한다.
         //
         // SSE 라우트에는 이 방어가 없다. 텍스트 프레임이 훨씬 작아서 아직 문제가 된
         // 적이 없지만, 같은 위험을 안고 있다.
-        if (controller.desiredSize !== null && controller.desiredSize <= 0) return
-        write(encodeFrame(frame, idIndex))
+        if (controller.desiredSize !== null && controller.desiredSize <= 0) {
+          needsKeyframe = true
+          return
+        }
+        write(encodeFrame(needsKeyframe ? simulator.keyframe() : frame, idIndex))
+        needsKeyframe = false
 
         // 장애 주입: N 프레임 뒤 스트림을 닫는다. 클라이언트는 이걸 끊긴 것으로
         // 보고 백오프 재연결에 들어가야 한다.

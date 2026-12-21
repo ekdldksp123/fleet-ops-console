@@ -23,10 +23,11 @@
  *
  *   0   u32  magic 'FLT1'    — 스트림 desync 감지
  *   4   u32  byteLength      — 헤더 포함 전체 길이 (8의 배수)
- *   8   u32  seq             — 0 이면 keep-alive (내용 없음)
+ *   8   u32  seq             — 0 이면서 키프레임이 아니면 keep-alive (내용 없음)
  *   12  u32  count           — 갱신 건수
  *   16  f64  t               — 서버 타임스탬프(ms). 2^32 를 넘으므로 f64
- *   24  u64  reserved
+ *   24  u32  flags           — bit 0: 키프레임(FLAG_FULL)
+ *   28  u32  reserved
  *   32  f64  lonLat[count*2] — 8바이트 정렬을 위해 **가장 먼저** 둔다
  *   ..  i32  idx[count]
  *   ..  f32  battery[count]
@@ -41,6 +42,9 @@
 export const MAGIC = 0x31544c46
 
 export const HEADER_BYTES = 32
+
+/** flags bit 0 — 전 로봇 상태를 담은 키프레임(lib/types.ts 의 DeltaFrame.full) */
+export const FLAG_FULL = 1
 
 /**
  * 이 플랫폼이 리틀 엔디언인가.
@@ -57,6 +61,7 @@ export const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] =
 export interface WireUpdates {
   t: number
   seq: number
+  full?: boolean
   updates: ReadonlyArray<readonly [string, number, number, number, number]>
 }
 
@@ -112,7 +117,12 @@ export function encodeFrame(
   // 걸러진 게 있으면 구획이 앞으로 당겨져야 한다. 드문 경우라 그때만 다시 담는다.
   if (k !== n) {
     return encodeFrame(
-      { t: frame.t, seq: frame.seq, updates: frame.updates.filter(([id]) => idToIndex.has(id)) },
+      {
+        t: frame.t,
+        seq: frame.seq,
+        full: frame.full,
+        updates: frame.updates.filter(([id]) => idToIndex.has(id)),
+      },
       idToIndex,
     )
   }
@@ -122,6 +132,7 @@ export function encodeFrame(
   view.setUint32(8, frame.seq, true)
   view.setUint32(12, k, true)
   view.setFloat64(16, frame.t, true)
+  view.setUint32(24, frame.full ? FLAG_FULL : 0, true)
   return bytes
 }
 
@@ -142,6 +153,8 @@ export interface FrameHeader {
   seq: number
   count: number
   t: number
+  /** 키프레임인지. seq 가 0이어도(갓 뜬 서버) keep-alive 가 아니다. */
+  full: boolean
 }
 
 /** 헤더만 읽는다. 프레임 전체가 도착했는지 판단하려면 byteLength 가 먼저 필요하다. */
@@ -153,6 +166,7 @@ export function readHeader(bytes: Uint8Array, offset = 0): FrameHeader {
     seq: view.getUint32(8, true),
     count: view.getUint32(12, true),
     t: view.getFloat64(16, true),
+    full: (view.getUint32(24, true) & FLAG_FULL) !== 0,
   }
 }
 

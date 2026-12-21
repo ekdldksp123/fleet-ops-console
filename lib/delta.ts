@@ -21,13 +21,17 @@ export interface MergeResult {
  * 새 객체 2,000개를 만들면 GC 가 프레임 예산을 다 먹는다. 대신 React 는 이
  * Map 을 직접 구독하지 않고, 구독자에게 "바뀐 id 목록"만 통지해
  * 렌더 트리거를 명시적으로 통제한다. (store/fleet-store.ts 주석 참고)
+ *
+ * 키프레임(frame.full)은 seq 검사를 건너뛴다. 서버가 재시작하면 seq 가 0부터 다시
+ * 시작하는데, 그때 옛 lastSeq 와 비교하면 새 서버의 프레임을 전부 버리게 된다.
+ * 호출자는 적용 뒤 lastSeq 를 이 프레임의 seq 로 되돌린다.
  */
 export function applyDelta(
   robots: Map<string, Robot>,
   frame: DeltaFrame,
   lastSeq: number,
 ): MergeResult {
-  if (frame.seq <= lastSeq) {
+  if (!frame.full && frame.seq <= lastSeq) {
     return { changed: [], unknown: [], dropped: true }
   }
 

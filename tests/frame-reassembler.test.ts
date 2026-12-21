@@ -115,6 +115,12 @@ describe('이진 프레임 재조립', () => {
     expect(r.buffered).toBe(0)
   })
 
+  it('seq 0 키프레임은 keep-alive 로 삼키지 않는다 (갓 뜬 서버)', () => {
+    const { r, frames } = collector()
+    r.push(encodeFrame({ t: 1, seq: 0, full: true, updates: [['RB-00000', 126.9, 37.2, 1, 50]] }, idToIndex))
+    expect(frames.map((f) => f.seq)).toEqual([0])
+  })
+
   it('magic 이 어긋나면 desync 를 알리고 버퍼를 버린다', () => {
     // 조용히 계속 읽으면 쓰레기 좌표가 지도로 들어간다.
     const { r, frames, desyncs } = collector()

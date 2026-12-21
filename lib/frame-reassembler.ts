@@ -83,7 +83,8 @@ export class FrameReassembler {
       if (this.len - offset < header.byteLength) break
 
       // seq 0 은 keep-alive 다. 델타로 넘기면 유실 카운터가 오른다.
-      if (header.seq !== 0) {
+      // 단 키프레임은 seq 0 일 수 있다(갓 뜬 서버가 tick 전에 보낸 것) — 삼키면 안 된다.
+      if (header.seq !== 0 || header.full) {
         this.handlers.onFrame(this.buf, offset, header)
       }
       offset += header.byteLength

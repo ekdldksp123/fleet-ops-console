@@ -119,6 +119,7 @@ function startBinary(url: string) {
 
       const packed: PackedFrame = {
         seq: header.seq,
+        full: header.full,
         t: header.t,
         count: header.count,
         unknown: 0,

@@ -29,6 +29,8 @@ import type { Robot, StatusCode } from './types'
 /** 워커가 보내는 이진 프레임. 버퍼 4개를 transfer 로 넘긴다. */
 export interface PackedFrame {
   seq: number
+  /** 키프레임인지 (lib/types.ts 의 DeltaFrame.full) */
+  full: boolean
   /** 서버 타임스탬프(ms) */
   t: number
   /** 갱신 건수 */
@@ -67,6 +69,7 @@ export function transferables(packed: PackedFrame): ArrayBuffer[] {
 export interface DeltaLike {
   t: number
   seq: number
+  full?: boolean
   updates: Array<[string, number, number, number, number]>
 }
 
@@ -164,6 +167,7 @@ export function packFrameInto(
   // count 밖이라 읽히지 않는다.
   return {
     seq: frame.seq,
+    full: frame.full === true,
     t: frame.t,
     count: k,
     unknown,
@@ -205,7 +209,8 @@ export function applyPackedFrame(
   packed: PackedFrame,
   lastSeq: number,
 ): PackedApplyResult {
-  if (packed.seq <= lastSeq) {
+  // 키프레임은 seq 검사를 건너뛴다 — 이유는 lib/delta.ts applyDelta 주석.
+  if (!packed.full && packed.seq <= lastSeq) {
     return { changed: [], unknown: 0, dropped: true }
   }
 

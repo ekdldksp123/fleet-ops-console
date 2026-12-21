@@ -156,9 +156,8 @@ export class FleetClient {
   /**
    * 파싱 위치를 바꾼다. 연결을 끊고 새 전송 방식으로 다시 연결한다.
    *
-   * 재연결 중 몇 프레임을 놓칠 수 있다. 델타 방식이라 놓친 만큼 위치가 튀지만,
-   * 서버 seq 는 계속 증가하므로 이후 프레임이 버려지지는 않는다. 사람이 토글을
-   * 누르는 빈도의 동작이라 이 정도 대가는 감당할 만하다.
+   * 재연결 중 몇 프레임을 놓칠 수 있지만, 서버가 연결 직후 키프레임(전 로봇 상태)을
+   * 보내므로 놓친 변경은 거기서 메워진다(lib/types.ts 의 DeltaFrame.full).
    */
   setFeedMode(mode: FeedMode) {
     if (mode === this.feedMode) return

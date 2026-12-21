@@ -78,6 +78,12 @@ export async function GET(request: Request) {
       write(`retry: 3000\n\n`)
       write(`event: meta\ndata: ${JSON.stringify(simulator.meta())}\n\n`)
 
+      // 연결 직후 키프레임. EventSource 가 재연결하는 사이 바뀐 로봇은 델타로 다시 오지
+      // 않으므로(바뀐 로봇만 담는다) 전체를 한 번 맞춘다. 서버가 재시작해 seq 가 0부터
+      // 다시 시작해도 클라이언트가 이 프레임으로 seq 를 되돌린다.
+      const keyframe = simulator.keyframe()
+      write(`id: ${keyframe.seq}\ndata: ${JSON.stringify(keyframe)}\n\n`)
+
       const onFrame = (frame: DeltaFrame) => {
         write(`id: ${frame.seq}\ndata: ${JSON.stringify(frame)}\n\n`)
         // 장애 주입: N 프레임 뒤 스트림을 닫는다. EventSource 는 스스로 재연결하므로

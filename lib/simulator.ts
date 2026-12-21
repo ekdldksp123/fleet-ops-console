@@ -155,6 +155,22 @@ class FleetSimulator {
   }
 
   /**
+   * 키프레임 — 전 로봇의 현재 상태를 델타 형식으로. 스트림 라우트가 연결 직후와
+   * 델타를 버린 직후에 보낸다(lib/types.ts 의 DeltaFrame.full 참고).
+   *
+   * seq 는 새로 올리지 않고 **마지막으로 낸 프레임의 seq** 를 쓴다. 이 상태가 바로 그
+   * 프레임까지 반영한 상태라서, 다음 tick(seq+1)부터 델타가 끊김 없이 이어진다.
+   */
+  keyframe(): DeltaFrame {
+    return {
+      t: Date.now(),
+      seq: this.seq,
+      full: true,
+      updates: this.robots.map((r): RobotDelta => [r.id, r.lon, r.lat, r.statusCode, r.battery]),
+    }
+  }
+
+  /**
    * id → 인덱스 표. 이진 스트림이 id 대신 인덱스를 실어 보내는 데 쓴다.
    *
    * 순서는 `snapshot()` 과 같다 — 클라이언트도 초기 스냅샷 순서로 표를 만들기

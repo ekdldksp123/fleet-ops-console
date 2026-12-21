@@ -56,6 +56,41 @@ describe('applyDelta', () => {
     expect(duplicate.dropped).toBe(true)
   })
 
+  it('키프레임은 seq 가 되돌아가도 적용된다 (서버 재시작)', () => {
+    // 재시작한 서버는 seq 를 0부터 다시 센다. 일반 델타처럼 버리면 새 서버의 프레임을
+    // 영영 못 받는다 — 화면이 에러 없이 얼어붙는다.
+    const keyframe = { ...frame([['RB-00001', 126.95, 37.25, 2, 70]], 3), full: true }
+    const result = applyDelta(robots, keyframe, 5_000)
+
+    expect(result.dropped).toBe(false)
+    expect(robots.get('RB-00001')!.statusCode).toBe(2)
+  })
+
+  it('델타를 놓쳐도 키프레임 하나로 상태가 맞춰진다', () => {
+    // 델타는 바뀐 로봇만 담는다. RB-00002 의 정지 델타(seq 2)를 놓치면 그 뒤 델타에는
+    // RB-00002 가 다시 오지 않아 화면에 '이동중' 으로 남는다.
+    robots.get('RB-00002')!.statusCode = 1
+    applyDelta(robots, frame([['RB-00001', 126.95, 37.25, 1, 79]], 1), 0)
+    // seq 2 = [['RB-00002', 126.91, 37.24, 0, 40]] — 백프레셔로 버려짐
+    applyDelta(robots, frame([['RB-00001', 126.96, 37.25, 1, 78]], 3), 1)
+    expect(robots.get('RB-00002')!.statusCode).toBe(1) // 놓친 채로 남는다
+
+    // 서버는 버린 뒤 첫 기회에 키프레임을 보낸다. seq 는 마지막 델타와 같다.
+    const keyframe: DeltaFrame = {
+      t: 1_000,
+      seq: 3,
+      full: true,
+      updates: [
+        ['RB-00001', 126.96, 37.25, 1, 78],
+        ['RB-00002', 126.91, 37.24, 0, 40],
+      ],
+    }
+    const result = applyDelta(robots, keyframe, 3)
+
+    expect(result.changed).toEqual(['RB-00002'])
+    expect(robots.get('RB-00002')!.statusCode).toBe(0)
+  })
+
   it('스냅샷에 없는 id 는 조용히 삼키지 않고 드러낸다', () => {
     const result = applyDelta(robots, frame([['RB-99999', 126.9, 37.2, 1, 50]]), 0)
     expect(result.unknown).toEqual(['RB-99999'])
