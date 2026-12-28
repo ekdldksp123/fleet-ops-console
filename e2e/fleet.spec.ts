@@ -25,6 +25,18 @@ async function waitForLive(page: Page) {
   await expect(page.getByText(/(SSE|이진) 수신 중/)).toBeVisible({ timeout: 20_000 })
 }
 
+/**
+ * 계측 오버레이의 프레임 seq.
+ *
+ * '수신 중' 은 연결되자마자 뜨지만 seq 는 첫 프레임이 그려질 때까지 '—' 다. 느린 CI
+ * 러너에서는 그 사이에 읽어 NaN 이 나왔다. 그래서 숫자가 뜰 때까지 기다린다.
+ */
+async function frameSeq(page: Page) {
+  const value = page.locator('text=프레임 seq').locator('..').locator('span').last()
+  await expect(value).toHaveText(/^\d+$/)
+  return Number(await value.textContent())
+}
+
 test('초기 스냅샷이 서버에서 렌더된다', async ({ page }) => {
   await page.goto('/fleet')
 
@@ -41,11 +53,9 @@ test('SSE 스트림이 연결되고 상태가 갱신된다', async ({ page }) =>
   await waitForLive(page)
 
   // 계측 오버레이의 프레임 seq 가 증가하는지 확인
-  const overlay = page.locator('text=프레임 seq').locator('..')
-  const first = await overlay.locator('span').last().textContent()
+  const first = await frameSeq(page)
   await page.waitForTimeout(2000)
-  const second = await overlay.locator('span').last().textContent()
-  expect(Number(second)).toBeGreaterThan(Number(first))
+  expect(await frameSeq(page)).toBeGreaterThan(first)
 })
 
 test('목록에서 로봇을 선택하면 강조된다', async ({ page }) => {
@@ -274,10 +284,7 @@ test('워커 파싱·이진으로 전환해도 스트림이 계속 흐른다', a
   await page.goto('/fleet')
   await waitForLive(page)
 
-  const seq = async () => {
-    const t = await page.locator('text=프레임 seq').locator('..').locator('span').last().textContent()
-    return Number(t)
-  }
+  const seq = () => frameSeq(page)
   const before = await seq()
 
   const changedCount = async () => {
@@ -319,15 +326,7 @@ test('워커 파싱·이진으로 전환해도 스트림이 계속 흐른다', a
  */
 for (const mode of ['이진', '메인 파싱'] as const) {
   test(`${mode} 경로가 스트림 단절 후 재연결된다`, async ({ page }) => {
-    const seq = async () => {
-      const t = await page
-        .locator('text=프레임 seq')
-        .locator('..')
-        .locator('span')
-        .last()
-        .textContent()
-      return Number(t)
-    }
+    const seq = () => frameSeq(page)
 
     // 스트림이 15프레임(약 1.5초) 뒤 끊긴다. 재연결도 같은 제한을 받으므로
     // 끊김 → 재연결이 반복된다 — seq 가 계속 오르면 재연결이 살아 있다는 뜻이다.
@@ -343,8 +342,9 @@ for (const mode of ['이진', '메인 파싱'] as const) {
     }
     await expect(radio).toHaveAttribute('aria-checked', 'true')
 
+    // 갓 켜진 서버의 첫 키프레임은 seq 가 0 이다
+    await expect.poll(seq).toBeGreaterThan(0)
     const first = await seq()
-    expect(first).toBeGreaterThan(0)
 
     // 첫 스트림이 끊긴 뒤(15프레임)에도 seq 가 계속 올라야 한다. 재연결이 안 되면
     // 여기서 멈춘다.
