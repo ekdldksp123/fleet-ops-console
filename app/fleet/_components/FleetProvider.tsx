@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { FleetClient } from '@/lib/fleet-client'
 import type { FleetMeta, Robot } from '@/lib/types'
@@ -52,4 +52,19 @@ export function useFleet(): FleetClient {
   const client = useContext(FleetContext)
   if (!client) throw new Error('useFleet 은 FleetProvider 안에서만 사용할 수 있습니다')
   return client
+}
+
+/** 데이터가 낡았으면 몇 초 전 것인지, 최신이면 null. */
+export function useStaleSeconds(): number | null {
+  const fleet = useFleet()
+  const [stale, setStale] = useState<number | null>(null)
+
+  useEffect(() => {
+    // 프레임이 안 오는 걸 알아내는 일이라 onFrame 이 아니라 타이머로 본다.
+    // 최신인 동안은 계속 null 이라 리렌더가 없다.
+    const timer = setInterval(() => setStale(fleet.staleSeconds()), 500)
+    return () => clearInterval(timer)
+  }, [fleet])
+
+  return stale
 }

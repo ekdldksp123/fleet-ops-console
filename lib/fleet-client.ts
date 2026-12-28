@@ -62,6 +62,12 @@ export interface FrameStats {
   bufferAllocs: number
 }
 
+/**
+ * 이만큼 프레임이 없으면 화면의 값을 '실시간' 이라고 부르지 않는다.
+ * shortcut: 고정값이라 FLEET_TICK_MS 가 3초에 가까우면 오탐한다. 그때는 meta.tickMs 에 비례시킬 것.
+ */
+export const STALE_AFTER_MS = 3000
+
 type FrameListener = (changed: readonly string[], stats: FrameStats) => void
 type StateListener = (state: ConnectionState) => void
 
@@ -90,7 +96,8 @@ export class FleetClient {
   droppedFrames = 0
   unknownIds = 0
   lastSeq = 0
-  lastFrameAt = 0
+  /** 마지막 프레임 수신 시각. 첫 프레임 전에는 SSR 스냅샷을 받은 시각이다. */
+  lastFrameAt = Date.now()
 
   private source: EventSource | null = null
   private worker: Worker | null = null
@@ -134,6 +141,17 @@ export class FleetClient {
 
   get(id: string): Robot | undefined {
     return this.robots.get(id)
+  }
+
+  /**
+   * 데이터가 낡았으면 몇 초 전 것인지, 최신이면 null.
+   *
+   * 연결 상태와 별개로 본다. 서버가 멎거나 네트워크가 소리 없이 끊기면 연결은 'open'
+   * 인데 프레임만 안 온다.
+   */
+  staleSeconds(now = Date.now()): number | null {
+    const age = now - this.lastFrameAt
+    return age >= STALE_AFTER_MS ? Math.floor(age / 1000) : null
   }
 
   connect(url = this.url) {

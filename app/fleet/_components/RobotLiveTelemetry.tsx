@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { haversine } from '@/lib/geo'
 import { STATUS_COLORS, STATUS_LABELS, type Robot } from '@/lib/types'
 
-import { useFleet } from './FleetProvider'
+import { useFleet, useStaleSeconds } from './FleetProvider'
 
 /** 사람이 읽을 수 있는 주기. 지도(10Hz)와 다르게 잡는 이유는 프로젝트 원칙 그대로다. */
 const REFRESH_MS = 300
@@ -37,6 +37,7 @@ interface Live {
  */
 export default function RobotLiveTelemetry({ id }: { id: string }) {
   const fleet = useFleet()
+  const stale = useStaleSeconds()
   const [live, setLive] = useState<Live | null>(() => {
     const robot = fleet.get(id)
     return robot ? { robot: { ...robot }, travelled: 0 } : null
@@ -91,7 +92,11 @@ export default function RobotLiveTelemetry({ id }: { id: string }) {
         <span className="text-[11px] font-medium text-slate-200">
           {STATUS_LABELS[robot.statusCode]}
         </span>
-        <span className="ml-auto text-[10px] text-slate-500">실시간</span>
+        <span
+          className={`ml-auto text-[10px] tabular-nums ${stale === null ? 'text-slate-500' : 'text-red-400'}`}
+        >
+          {stale === null ? '실시간' : `${stale}초 전 값`}
+        </span>
       </div>
 
       {/* 배터리는 막대로도 보여준다. 관제에서 제일 자주 보는 값이다. */}

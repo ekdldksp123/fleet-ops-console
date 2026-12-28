@@ -8,7 +8,7 @@ import type { ConnectionState } from '@/lib/fleet-client'
 
 import { useFleetUi } from '@/store/fleet-store'
 
-import { useFleet } from './FleetProvider'
+import { useFleet, useStaleSeconds } from './FleetProvider'
 
 const REFRESH_MS = 400
 
@@ -36,6 +36,9 @@ export default function LiveStatusBar() {
   const fleet = useFleet()
   const [summary, setSummary] = useState<FleetSummary>(() => summarize(fleet.robots.values()))
   const [state, setState] = useState<ConnectionState>(fleet.state)
+  const stale = useStaleSeconds()
+  // 연결은 열려 있는데 프레임이 안 오는 상태. '수신 중' 이라고 쓰면 거짓이다.
+  const silent = state === 'open' && stale !== null
   // 수신 경로에 따라 라벨이 달라야 한다. 이진 모드에서 "SSE" 라고 쓰면 거짓이다 —
   // 그 경로는 EventSource 를 쓰지 않고 fetch 스트림으로 받는다.
   const feedMode = useFleetUi((s) => s.feedMode)
@@ -60,10 +63,14 @@ export default function LiveStatusBar() {
   return (
     <section className="shrink-0 border-b border-slate-800 px-3 py-2">
       <div className="flex items-center gap-1.5">
-        <span className={`size-1.5 rounded-full ${STATE_COLOR[state]}`} aria-hidden />
-        <span className="text-[10px] font-medium text-slate-400">
-          {feedMode === 'binary' ? '이진' : 'SSE'} {STATE_LABEL[state]}
+        <span className={`size-1.5 rounded-full ${silent ? 'bg-red-500' : STATE_COLOR[state]}`} aria-hidden />
+        <span role="status" className="text-[10px] font-medium text-slate-400">
+          {feedMode === 'binary' ? '이진' : 'SSE'} {silent ? '응답 없음' : STATE_LABEL[state]}
         </span>
+        {/* role="status" 밖에 둔다. 안에 두면 스크린 리더가 매초 읽는다. */}
+        {stale !== null && (
+          <span className="text-[10px] font-medium tabular-nums text-red-400">{stale}초 전 데이터</span>
+        )}
         <span className="ml-auto text-[10px] text-slate-500">
           저전력 <span className="tabular-nums text-amber-400">{summary.lowBattery}</span>대 · 평균{' '}
           <span className="tabular-nums">{summary.avgBattery.toFixed(1)}%</span>

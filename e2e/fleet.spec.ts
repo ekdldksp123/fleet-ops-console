@@ -370,5 +370,38 @@ test('장애 주입이 없으면 스트림이 끊기지 않는다', async ({ pag
   await waitForLive(page)
   await page.waitForTimeout(3000)
   // 끊김 표시가 한 번도 안 나와야 한다
-  await expect(page.getByText(/(SSE|이진) (재연결 중|끊김)/)).toHaveCount(0)
+  await expect(page.getByText(/(SSE|이진) (재연결 중|끊김|응답 없음)/)).toHaveCount(0)
+})
+
+test('연결은 열려 있는데 프레임이 안 오면 낡은 데이터라고 알린다', async ({ page }) => {
+  // 메인 파싱 경로의 EventSource 만 "열리고 아무것도 안 보내는" 것으로 바꾼다.
+  // 워커는 전역이 따로라 이진 경로는 진짜 스트림을 받는다.
+  await page.addInitScript(() => {
+    class SilentEventSource extends EventTarget {
+      static CLOSED = 2
+      readyState = 1
+      onopen: (() => void) | null = null
+      constructor() {
+        super()
+        setTimeout(() => this.onopen?.())
+      }
+      close() {}
+    }
+    Object.assign(window, { EventSource: SilentEventSource })
+  })
+  await page.goto('/fleet/RB-00003')
+  await waitForLive(page)
+  const detail = page.getByRole('complementary', { name: '로봇 상세' })
+  await expect(detail.getByText('실시간', { exact: true })).toBeVisible()
+
+  await page.getByRole('radio', { name: '메인 파싱' }).click()
+  await expect(page.getByText('SSE 응답 없음')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText(/^\d+초 전 데이터$/)).toBeVisible()
+  await expect(detail.getByText(/^\d+초 전 값$/)).toBeVisible()
+
+  // 프레임이 다시 오면 경고가 사라진다
+  await page.getByRole('radio', { name: '이진' }).click()
+  await waitForLive(page)
+  await expect(page.getByText(/초 전 (데이터|값)/)).toHaveCount(0)
+  await expect(detail.getByText('실시간', { exact: true })).toBeVisible()
 })

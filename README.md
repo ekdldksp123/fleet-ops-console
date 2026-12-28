@@ -58,7 +58,7 @@ FLEET_TICK_MS=100    # 서버 tick 주기
 
 ```bash
 yarn typecheck       # tsc --noEmit
-yarn test            # Vitest 단위 테스트 (101개)
+yarn test            # Vitest 단위 테스트 (103개)
 yarn test:e2e        # Playwright E2E
 yarn build           # 프로덕션 빌드
 ```
@@ -134,7 +134,8 @@ lib/
 
 store/fleet-store.ts   Zustand — UI 상태 전용
 tests/                 Vitest — geo, delta, zones, frame-codec, wire-format,
-                       frame-reassembler, binary-feed, ol-invariants
+                       frame-reassembler, binary-feed, stream-routes, fleet-client,
+                       ol-invariants
 e2e/                   Playwright
 ```
 
@@ -828,6 +829,11 @@ before 비교는 우상단 토글로 언제든 할 수 있다. 데이터가 동�
 flags bit 0)을 보내고, 클라이언트는 키프레임을 seq 와 무관하게 적용한 뒤 seq 를 그 값으로
 되돌린다. `tests/stream-routes.test.ts` 가 실제 Route Handler 에 백프레셔를 일으켜 확인한다.
 
+**연결 상태와 데이터 최신성도 다르다.** 서버가 멎거나 네트워크가 소리 없이 끊기면 연결은
+열린 채 프레임만 안 온다. 연결 상태만 보면 멈춘 화면에 '수신 중' 이 계속 떠 있다. 그래서
+마지막 프레임을 받은 지 3초가 지나면 상태 표시줄이 '응답 없음 · N초 전 데이터' 로, 로봇
+상세의 '실시간' 이 'N초 전 값' 으로 바뀐다. 표시만 하고 강제로 재연결하지는 않는다.
+
 세 층 모두 통과한다. 그래서 기본값을 `binary` 로 올렸다(`store/fleet-store.ts`).
 렌더 모드와 달리 이 축은 측정이 끝났고, 재연결까지 확인했기 때문이다.
 
@@ -904,9 +910,11 @@ flags bit 0)을 보내고, 클라이언트는 키프레임을 seq 와 무관하�
   종료를 결정적으로 재현한다. 실제 서버를 죽이고 살리는 방식도 되지만(지금은
   `scripts/verify-reconnect.mjs`) `pkill` 과 8초 대기가 섞여 CI 에 넣을 만큼
   결정적이지 않아서, 자동 검증은 스텁으로 하고 그 스크립트는 수동 확인용으로 남겼다.
+- `tests/fleet-client.test.ts` — 데이터가 낡았다고 판단하는 기준 시간.
 - `e2e/fleet.spec.ts` — 서버 렌더 확인, SSE seq 증가, 선택 연동, 필터, 렌더모드 전환,
   구역 집계·오버레이 토글, 상세 라우트(지도 인스턴스·SSE 유지, 직접 링크, not-found,
-  뒤로가기), 경보 레일(하드 내비게이션 포함), 경로 토글, 제어 명령(정지 유지 확인), 수신 경로 3종 전환, 단절 후 재연결 (19개)
+  뒤로가기), 경보 레일(하드 내비게이션 포함), 경로 토글, 제어 명령(정지 유지 확인), 수신 경로 3종 전환, 단절 후 재연결,
+  프레임이 끊긴 화면의 낡은 데이터 표시 (20개)
 
 > `yarn test:e2e` 는 Playwright 번들 브라우저가 필요하다. 처음 실행 전에
 > `yarn playwright install chromium` 을 한 번 돌릴 것.
