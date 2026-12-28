@@ -48,6 +48,14 @@ test('초기 화면이 표시된다', async ({ page }) => {
   await expect(page.getByRole('application', { name: '플릿 관제 지도' })).toBeVisible()
 })
 
+test('지도 출처가 다른 패널에 가려지지 않고 보인다', async ({ page }) => {
+  await page.goto('/fleet/RB-00042')
+  await waitForLive(page)
+  await expect(page.getByRole('complementary', { name: '로봇 상세' })).toBeVisible()
+  // trial 클릭은 링크가 실제로 맨 위에 있는지(가려지지 않았는지)까지 확인한다.
+  await page.getByRole('link', { name: 'OpenStreetMap' }).click({ trial: true })
+})
+
 test('스트림이 연결되고 프레임 seq 가 증가한다', async ({ page }) => {
   await page.goto('/fleet')
   await waitForLive(page)

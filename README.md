@@ -12,7 +12,7 @@ Next.js 15 **App Router** · React 19 · TypeScript · **OpenLayers** · Zustand
 <sub>2,000대 · 서버 tick 100ms · 이진·워커 수신 경로 · Canvas 2D 렌더. 우하단 계측
 오버레이가 캡처 시점의 **FPS 60.1 / 최장 프레임 17.6ms / 델타 삼킴 0.10ms / 프레임당
 43KB** 를 그대로 보여준다. 이 이미지는 `node scripts/screenshot.mjs` 로 재현된다 —
-숫자를 손으로 적어 넣지 않았다.</sub>
+숫자를 손으로 적어 넣지 않았다. 지도 © OpenStreetMap contributors.</sub>
 
 ### 데모 — 멎은 연결을 알아채고 스스로 복구한다
 
@@ -249,7 +249,7 @@ App Router 에서 레이아웃은 하위 라우트가 바뀌어도 언마운트�
 <sub>`/fleet/RB-00042` 를 직접 열어 찍은 화면이다. 앱 안에서 이동할 때 지도 인스턴스가
 유지되는 것은 E2E 로 확인한다. 선택된 로봇에만 경로 궤적(주황 선)이 그려지고, 목록에서도 해당 행이
 강조된다. 지도 위에 겹쳐 뜬 패널이 `children` 슬롯으로 들어온 부분이고, 오른쪽 경보
-레일은 `@alerts` 슬롯이다.</sub>
+레일은 `@alerts` 슬롯이다. 지도 © OpenStreetMap contributors.</sub>
 
 핵심은 배치다. `FleetProvider`(스트림 연결)와 `FleetShell`(지도)이 `page.tsx` 가 아니라
 **`layout.tsx`** 에 있고, 하위 라우트의 결과를 `detail` prop 으로 받는다.
@@ -953,7 +953,7 @@ flags bit 0)을 보내고, 클라이언트는 키프레임을 seq 와 무관하�
 - `e2e/fleet.spec.ts` — 초기 화면 표시, 스트림 seq 증가, 선택 연동, 필터, 렌더모드 전환,
   구역 집계·오버레이 토글, 상세 라우트(지도 인스턴스·스트림 유지, 직접 링크, not-found,
   뒤로가기), 경보 레일(하드 내비게이션 포함), 경로 토글, 제어 명령(정지 유지 확인), 수신 경로 3종 전환, 단절 후 재연결,
-  프레임이 끊긴 화면의 낡은 데이터 표시, 멎은 연결의 자동 복구 (21개)
+  프레임이 끊긴 화면의 낡은 데이터 표시, 멎은 연결의 자동 복구, 지도 출처 표기 (22개)
 
 > `yarn test:e2e` 는 Playwright 번들 브라우저가 필요하다. 처음 실행 전에
 > `yarn playwright install chromium` 을 한 번 돌릴 것.

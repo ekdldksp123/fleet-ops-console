@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import Feature from 'ol/Feature'
 import OLMap from 'ol/Map'
 import View from 'ol/View'
+import Attribution from 'ol/control/Attribution'
 import Point from 'ol/geom/Point'
 import LineString from 'ol/geom/LineString'
 import Polygon from 'ol/geom/Polygon'
@@ -363,7 +364,8 @@ export default function FleetMap() {
         selectionLayer,
       ],
       view: new View({ center: toMercator(126.9012, 37.241), zoom: 14 }),
-      controls: [],
+      // OSM 타일은 출처 표기가 사용 조건이다. 접히지 않게 항상 보여준다.
+      controls: [new Attribution({ collapsible: false })],
     })
     mapRef.current = map
 
