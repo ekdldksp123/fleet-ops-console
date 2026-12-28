@@ -520,8 +520,8 @@ export default function FleetMap() {
         //                     ├ source.changed()              소스 revision++ , 'change'
         //                     └ dispatchEvent('changefeature')
         //
-        // 2,000대면 이벤트 6,000회 + RBush 재삽입 2,000회다. 로드맵 주석은
-        // 이벤트를 지목했지만, 실제로 더 무거운 쪽은 ★ 표시한 R-tree 리밸런싱이다.
+        // 2,000대면 이벤트 8,000회 + ★ RBush 재삽입 2,000회다. 각각의 비용은 따로
+        // 재지 않았다.
         //
         // after: Point 가 좌표를 담고 있는 내부 배열(flatCoordinates)을 직접 덮어쓴다.
         // setCoordinates 를 우회하므로 위 연쇄가 전부 일어나지 않는다. 대신 루프가
@@ -700,11 +700,11 @@ export default function FleetMap() {
    *
    *  1) 팬·줌 **중**에는 점이 멈춘다. prepareFrameInternal 이 viewHints 의
    *     ANIMATING / INTERACTING 동안 rebuild 를 건너뛴다. followSelected 의
-   *     animate(400ms) 구간도 여기 해당한다. Canvas 에는 없는 현상이라, 토글을
-   *     오가며 드래그해 보면 차이가 바로 보인다.
+   *     animate(400ms) 구간도 여기 해당한다. Canvas 레이어도
+   *     updateWhileAnimating·updateWhileInteracting 이 기본값(false)이라 마찬가지다.
    *  2) WebGLPoints 에는 뷰포트 컬링이 없다. rebuildBuffers_ 는 featureCache_ 를
-   *     전부 돌며 화면 밖 피처까지 다시 업로드한다. 즉 3단계가 아끼는 건 CPU 쪽
-   *     좌표 변환·쓰기뿐이고, GPU 업로드량은 그대로다.
+   *     전부 돌며 화면 밖 피처까지 다시 업로드한다. 즉 3단계가 아끼는 건 피처
+   *     쓰기뿐이고, GPU 업로드량은 그대로다.
    *  3) 히트 디텍션이 프레임당 렌더 패스를 하나 더 쓴다(점당 float 3개 추가 +
    *     hit render target 재렌더). WebGL FPS 가 기대만 못하면 여기가 첫 손질
    *     지점이다 — 단 클릭 선택을 포기해야 한다(disableHitDetection: true).

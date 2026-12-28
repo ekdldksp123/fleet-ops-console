@@ -80,7 +80,7 @@ export default async function RobotDetailPage({ params }: { params: Params }) {
         <Field label="구역 정점" value={zone ? `${zone.ring.length}개` : '—'} />
         <Field label="스냅샷 상태" value={STATUS_LABELS[robot.statusCode]} />
         <p className="mt-0.5 text-[9px] leading-relaxed text-slate-600">
-          위 값은 서버에서 렌더된 신원 정보입니다. 아래는 클라이언트가 SSE 로 받는
+          위 값은 서버에서 렌더된 신원 정보입니다. 아래는 클라이언트가 스트림으로 받는
           실시간 값입니다.
         </p>
       </div>
@@ -88,11 +88,11 @@ export default async function RobotDetailPage({ params }: { params: Params }) {
       {/* ── 클라이언트 렌더: 10Hz 로 변하는 값 ── */}
       <RobotLiveTelemetry id={robot.id} />
 
-      {/* ── 제어: Server Action 으로 명령, 결과는 SSE 로 확인 ── */}
+      {/* ── 제어: Server Action 으로 명령, 결과는 스트림으로 확인 ── */}
       <RobotCommands id={robot.id} />
 
       <p className="border-t border-slate-800 px-3 py-2 text-[9px] leading-relaxed text-slate-600">
-        이 패널만 라우트 전환으로 교체됩니다. 지도 인스턴스와 SSE 연결은
+        이 패널만 라우트 전환으로 교체됩니다. 지도 인스턴스와 스트림 연결은
         중첩 레이아웃에 있어 유지됩니다 — 계측 오버레이의 프레임 seq 가 끊기지
         않는 것으로 확인할 수 있습니다.
       </p>

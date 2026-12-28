@@ -31,7 +31,7 @@ export class FrameReassembler {
   /**
    * 남은 바이트를 앞으로 당기는 방식(compaction)을 쓴다. 링 버퍼가 더 우아하지만
    * 프레임이 두 조각으로 갈라질 수 있어서 정렬 복사를 한 번 더 해야 한다.
-   * 프레임 하나가 최대 1.3MB 라 compaction 의 memmove 가 더 싸다.
+   * 프레임 하나가 최대 1.5MB(60,000대 키프레임)라 compaction 의 memmove 가 더 싸다.
    */
   private buf = new Uint8Array(0)
   private len = 0

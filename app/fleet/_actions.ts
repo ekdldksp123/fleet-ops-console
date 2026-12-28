@@ -19,9 +19,8 @@ import { getSimulator } from '@/lib/simulator'
  *                                    중요, 인증·권한·감사 로그가 붙어야 함
  *                                    → 요청/응답이 맞다. Server Action 이 그것이다.
  *
- * WebSocket 으로 명령을 보내면 요청/응답 상관관계를 직접 만들어야 하고(요청 id,
- * 타임아웃, 재시도), 인증은 연결 수립 시점에 한 번만 걸리고, 실패를 UI 로 되돌리는
- * 경로도 직접 짜야 한다. Server Action 은 그걸 전부 HTTP 로 공짜로 얻는다.
+ * WebSocket 으로 명령을 보내면 어느 응답이 어느 요청의 것인지 직접 짝지어야 한다.
+ * 정지·호출은 요청 하나에 응답 하나면 충분하고, Server Action 이 그 짝을 만들어 준다.
  *
  * WebSocket 이 실제로 필요해지는 건 **저지연 양방향 스트림**이 생길 때다 —
  * 조이스틱 원격조작, 실시간 영상, 서버가 클라이언트에 응답을 요구하는 협상 같은 것.
@@ -29,7 +28,7 @@ import { getSimulator } from '@/lib/simulator'
  *
  * ── revalidatePath 를 부르지 않는 이유 ──
  *
- * 명령의 결과(statusCode 변경)는 다음 델타 프레임으로 SSE 를 타고 도착한다.
+ * 명령의 결과(statusCode 변경)는 다음 델타 프레임으로 스트림을 타고 도착한다.
  * 읽기 경로가 캐시가 아니라 **스트림**이므로 무효화할 캐시가 없다. Server Action 을
  * 쓰면 반사적으로 revalidate 를 붙이는 습관이 있는데, 여기서는 불필요한 서버 렌더만
  * 유발한다.
@@ -37,8 +36,8 @@ import { getSimulator } from '@/lib/simulator'
  * ── 입력 검증 ──
  *
  * Server Action 은 공개 HTTP 엔드포인트다. 클라이언트를 거치지 않고 직접 호출될 수
- * 있으므로 id 를 반드시 검증한다. 실제 시스템이라면 여기에 인증·권한 확인과
- * 감사 로그가 붙는다.
+ * 있으므로 id 를 반드시 검증한다. **인증·권한 확인, 감사 로그, 타임아웃·재시도는 없다.**
+ * 실제 시스템이라면 여기에 붙어야 한다.
  */
 
 export interface CommandResult {

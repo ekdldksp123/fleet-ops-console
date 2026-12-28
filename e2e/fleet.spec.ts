@@ -37,7 +37,7 @@ async function frameSeq(page: Page) {
   return Number(await value.textContent())
 }
 
-test('초기 스냅샷이 서버에서 렌더된다', async ({ page }) => {
+test('초기 화면이 표시된다', async ({ page }) => {
   await page.goto('/fleet')
 
   // Server Component 가 그린 정적 패널
@@ -48,7 +48,7 @@ test('초기 스냅샷이 서버에서 렌더된다', async ({ page }) => {
   await expect(page.getByRole('application', { name: '플릿 관제 지도' })).toBeVisible()
 })
 
-test('SSE 스트림이 연결되고 상태가 갱신된다', async ({ page }) => {
+test('스트림이 연결되고 프레임 seq 가 증가한다', async ({ page }) => {
   await page.goto('/fleet')
   await waitForLive(page)
 
@@ -121,7 +121,7 @@ test('구역 오버레이를 토글할 수 있다', async ({ page }) => {
 /**
  * /fleet/[id] 상세 라우트 — 이 프로젝트가 중첩 레이아웃으로 내세우는 주장의 검증.
  *
- * 주장: 상세 라우트로 전환해도 지도 인스턴스와 SSE 연결이 유지된다.
+ * 주장: 상세 라우트로 전환해도 지도 인스턴스와 스트림 연결이 유지된다.
  * 검증: 지도 컨테이너의 data-map-instance 가 안 바뀌고, /api/fleet/stream 요청이
  *       추가로 발생하지 않는다. FleetShell 이 layout.tsx 에서 page.tsx 로
  *       내려가면 둘 다 깨진다.

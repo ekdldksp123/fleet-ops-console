@@ -76,12 +76,12 @@ const pool: FrameBuffers[] = []
 /** 플릿 크기. 버퍼 용량의 상한이 된다. */
 let capacity = 0
 
-function takeBuffers(): FrameBuffers | undefined {
+/** `fresh` 는 풀에서 못 꺼내 새로 만들었다는 뜻이다. 계측의 "버퍼 할당" 이 이걸 센다. */
+function takeBuffers(): { buffers: FrameBuffers; fresh: boolean } {
   const reused = pool.pop()
-  if (reused && bufferCapacity(reused) >= capacity) return reused
+  if (reused && bufferCapacity(reused) >= capacity) return { buffers: reused, fresh: false }
   // 용량이 모자란 세트(플릿 크기가 바뀐 경우)는 버리고 새로 만든다.
-  if (capacity > 0) return createFrameBuffers(capacity)
-  return reused
+  return { buffers: createFrameBuffers(capacity), fresh: true }
 }
 
 const post = (msg: WorkerResponse, transfer?: ArrayBuffer[]) => {
@@ -111,9 +111,9 @@ function startBinary(url: string) {
   feed = new BinaryFeed(url, {
     onState: (state) => post({ type: 'state', state }),
     onFrame: (bytes, offset, header) => {
-      const buffers = takeBuffers()
-      const allocated = !buffers || bufferCapacity(buffers) < header.count
-      const buf = allocated ? createFrameBuffers(Math.max(header.count, 1)) : buffers!
+      const { buffers, fresh } = takeBuffers()
+      const tooSmall = bufferCapacity(buffers) < header.count
+      const buf = tooSmall ? createFrameBuffers(header.count) : buffers
 
       copyFrameInto(bytes, offset, header, buf)
 
@@ -126,7 +126,7 @@ function startBinary(url: string) {
         // 이진 프레임의 실제 전송 바이트 수. JSON 경로의 문자열 길이와 같은 자리에
         // 두어 계측 오버레이에서 두 인코딩의 크기를 직접 비교할 수 있다.
         payloadBytes: header.byteLength,
-        allocated,
+        allocated: fresh || tooSmall,
         idx: buf.idx.subarray(0, header.count),
         lonLat: buf.lonLat.subarray(0, header.count * 2),
         status: buf.status.subarray(0, header.count),
@@ -188,9 +188,10 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
     } catch {
       return
     }
-    // 풀에서 세트를 꺼내 재사용한다. 없으면 packFrameInto 가 새로 할당하고
-    // allocated=true 로 알려준다 — 계측 오버레이의 "버퍼 할당" 이 그 값이다.
-    const packed = packFrameInto(frame, idToIndex, data.length, takeBuffers())
+    const { buffers, fresh } = takeBuffers()
+    const packed = packFrameInto(frame, idToIndex, data.length, buffers)
+    // packFrameInto 는 받은 버퍼가 풀에서 왔는지 새것인지 모른다.
+    if (fresh) packed.allocated = true
     post({ type: 'frame', packed }, transferables(packed))
   }
 

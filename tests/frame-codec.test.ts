@@ -67,7 +67,7 @@ describe('이진 프레임 코덱', () => {
   })
 
   it('좌표가 Float32 로 깎이지 않는다 (지상 오차 0)', () => {
-    // Float32 에 담으면 126.884394 → 약 126.8844 로 뭉개져 지상 40m 가 어긋난다.
+    // Float32 에 담으면 126.884394 → 약 126.8844 로 뭉개져 지상 약 20cm 가 어긋난다.
     const { idToIndex, indexToId } = indexes(ids)
     const robots = fleet(ids)
     const lon = 126.884394

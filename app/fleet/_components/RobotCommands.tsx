@@ -10,8 +10,8 @@ import { haltRobot, recallRobot, type CommandResult } from '../_actions'
  * ── 낙관적 갱신을 하지 않는 이유 ──
  *
  * 보통은 명령 후 UI 를 미리 바꿔 두고(useOptimistic) 서버 응답으로 확정한다.
- * 여기서는 그럴 필요가 없다. 명령의 결과가 **SSE 델타로 100ms 안에 돌아오기**
- * 때문이다. 시뮬레이터는 명령을 받자마자 프레임을 하나 흘려보내므로 사실상 즉시다.
+ * 여기서는 그럴 필요가 없다. 시뮬레이터가 명령을 받자마자 델타를 하나 흘려보내고,
+ * 상세 패널이 300ms 스로틀로 그 값을 보여준다.
  *
  * 낙관적 갱신을 넣으면 "내가 예측한 상태" 와 "스트림이 알려준 상태" 두 개가 생기고,
  * 둘이 어긋날 때 어느 쪽을 믿을지 정해야 한다. 스트림이 빠르면 그 복잡도를 살 이유가
@@ -19,7 +19,7 @@ import { haltRobot, recallRobot, type CommandResult } from '../_actions'
  *
  * ── 상태가 어디에 있나 ──
  *
- * 버튼이 바꾸는 것은 서버의 로봇 상태이고, 화면에 반영하는 것은 SSE 를 구독하는
+ * 버튼이 바꾸는 것은 서버의 로봇 상태이고, 화면에 반영하는 것은 스트림을 구독하는
  * RobotLiveTelemetry 다. 이 컴포넌트는 명령을 보내고 결과 메시지만 들고 있다.
  * "명령은 요청/응답, 상태는 스트림" 이 분리가 이 화면의 설계다.
  */
@@ -71,8 +71,8 @@ export default function RobotCommands({ id }: { id: string }) {
       </p>
 
       <p className="mt-0.5 text-[9px] leading-relaxed text-slate-600">
-        명령은 Server Action(요청/응답), 결과 반영은 SSE(스트림)입니다. 상태 변화는
-        위 실시간 값에 100ms 안에 나타납니다.
+        명령은 Server Action(요청/응답), 결과 반영은 스트림입니다. 상태 변화는
+        위 실시간 값에 나타납니다.
       </p>
     </div>
   )
