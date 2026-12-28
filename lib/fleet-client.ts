@@ -68,6 +68,13 @@ export interface FrameStats {
  */
 export const STALE_AFTER_MS = 3000
 
+/**
+ * 이만큼 프레임이 없으면 연결을 버리고 새로 맺는다.
+ * shortcut: 고정값이라 키프레임 하나를 받는 데 10초가 넘는 회선에서는 재연결만 반복한다.
+ * 그런 환경을 지원해야 하면 프레임이 아니라 받은 바이트를 기준으로 볼 것.
+ */
+export const RECONNECT_AFTER_MS = 10_000
+
 type FrameListener = (changed: readonly string[], stats: FrameStats) => void
 type StateListener = (state: ConnectionState) => void
 
@@ -98,6 +105,10 @@ export class FleetClient {
   lastSeq = 0
   /** 마지막 프레임 수신 시각. 첫 프레임 전에는 SSR 스냅샷을 받은 시각이다. */
   lastFrameAt = Date.now()
+
+  /** 마지막으로 연결을 시도한 시각. 새 연결에도 첫 프레임을 받을 시간을 준다. */
+  private connectStartedAt = 0
+  private watchdog: ReturnType<typeof setInterval> | null = null
 
   private source: EventSource | null = null
   private worker: Worker | null = null
@@ -158,6 +169,9 @@ export class FleetClient {
     this.url = url
     if (this.source || this.worker) return
 
+    this.connectStartedAt = Date.now()
+    this.watchdog ??= setInterval(() => this.reconnectIfSilent(), 1000)
+
     if (this.feedMode !== 'main' && typeof Worker !== 'undefined') {
       // 빅 엔디언 플랫폼에서는 이진 페이로드의 요소 해석이 뒤집힌다. 조용히 틀리는
       // 것보다 JSON 경로로 물러나는 쪽이 낫다(lib/wire-format.ts 주석 참고).
@@ -184,6 +198,20 @@ export class FleetClient {
     // 전환할 때 리셋한다. 안 하면 이전 모드의 누적치가 남아 풀링 판단을 흐린다.
     this.bufferAllocs = 0
     if (!wasConnected) return
+    this.teardown()
+    this.connect()
+  }
+
+  /**
+   * 프레임이 오래 안 오면 연결 상태와 상관없이 새로 맺는다.
+   *
+   * 'open' 만 보면 두 경우를 놓친다. 멎은 서버에 붙으려다 'connecting' 에 걸린 경우와,
+   * EventSource 가 오류 응답을 받고 재시도를 포기한('closed') 경우다.
+   */
+  private reconnectIfSilent() {
+    const silentMs = Date.now() - Math.max(this.lastFrameAt, this.connectStartedAt)
+    if (silentMs < RECONNECT_AFTER_MS) return
+    console.warn(`[FleetClient] ${Math.floor(silentMs / 1000)}초 동안 프레임이 없어 다시 연결합니다`)
     this.teardown()
     this.connect()
   }
@@ -282,6 +310,8 @@ export class FleetClient {
   }
 
   disconnect() {
+    if (this.watchdog) clearInterval(this.watchdog)
+    this.watchdog = null
     this.teardown()
     this.setState('closed')
   }

@@ -405,3 +405,30 @@ test('연결은 열려 있는데 프레임이 안 오면 낡은 데이터라고 
   await expect(page.getByText(/초 전 (데이터|값)/)).toHaveCount(0)
   await expect(detail.getByText('실시간', { exact: true })).toBeVisible()
 })
+
+test('열린 채 멎은 연결은 저절로 다시 맺어진다', async ({ page }) => {
+  // 첫 EventSource 만 조용하고 그다음부터는 진짜다. 사용자가 아무것도 안 해도 돌아와야 한다.
+  await page.addInitScript(() => {
+    const Native = window.EventSource
+    let first = true
+    function Patched(url: string) {
+      if (!first) return new Native(url)
+      first = false
+      const silent = Object.assign(new EventTarget(), {
+        readyState: 1,
+        onopen: null as (() => void) | null,
+        close() {},
+      })
+      setTimeout(() => silent.onopen?.())
+      return silent
+    }
+    Object.assign(window, { EventSource: Object.assign(Patched, { CLOSED: Native.CLOSED }) })
+  })
+  await page.goto('/fleet')
+  await waitForLive(page)
+
+  await page.getByRole('radio', { name: '메인 파싱' }).click()
+  await expect(page.getByText('SSE 응답 없음')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('SSE 수신 중')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/초 전 데이터/)).toHaveCount(0)
+})
