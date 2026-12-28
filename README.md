@@ -57,11 +57,15 @@ FLEET_TICK_MS=100    # 서버 tick 주기
 ```
 
 ```bash
+yarn lint            # ESLint (next/core-web-vitals + typescript)
 yarn typecheck       # tsc --noEmit
 yarn test            # Vitest 단위 테스트 (107개)
 yarn test:e2e        # Playwright E2E
 yarn build           # 프로덕션 빌드
 ```
+
+push 와 PR 마다 GitHub Actions 가 lint·타입체크·단위 테스트와 프로덕션 빌드·E2E 를
+돌린다(`.github/workflows/ci.yml`). FPS 벤치마크는 러너에 GPU 가 없어 넣지 않았다.
 
 측정·캡처용 스크립트는 `scripts/` 에 있다. 셋 다 프로덕션 빌드를 3210 번 포트에
 직접 띄우므로 `yarn build` 를 먼저 돌려야 한다(개발 중인 3000 번 dev 서버와 겹치지

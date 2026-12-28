@@ -148,13 +148,14 @@ export default function FleetMap() {
     if (!containerRef.current || mapRef.current) return
 
     const robots = fleet.list()
+    const index = featureIndex.current
 
     const features = robots.map((r) => {
       const feature = new Feature({ geometry: new Point(toMercator(r.lon, r.lat)) })
       feature.setId(r.id)
       // 세 번째 인자 silent=true — 초기 구성 중에는 change 이벤트를 흘리지 않는다.
       feature.set('statusCode', r.statusCode, true)
-      featureIndex.current.set(r.id, feature)
+      index.set(r.id, feature)
       return feature
     })
 
@@ -410,7 +411,7 @@ export default function FleetMap() {
       webglLayer.dispose()
       map.dispose()
       mapRef.current = null
-      featureIndex.current.clear()
+      index.clear()
     }
   }, [fleet])
 

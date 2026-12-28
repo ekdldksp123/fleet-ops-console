@@ -48,7 +48,7 @@ export default function RobotLiveTelemetry({ id }: { id: string }) {
     let scheduled = false
     // 누적 거리는 프레임마다 재야 정확하다. 스로틀된 렌더 시점의 값만 이으면
     // 그 사이의 이동이 빠지고 직선으로 잘린다.
-    let prev = fleet.get(id)
+    const prev = fleet.get(id)
     let travelled = 0
     let prevLon = prev?.lon
     let prevLat = prev?.lat
